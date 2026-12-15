@@ -1,0 +1,17 @@
+# Trusted P1 environment (materializes x windows). Pins follow the benchmark's pyproject at the pin.
+numpy
+pyyaml
+torch
+zarr==3.1.5
+fsspec==2025.3.0
+s3fs==2025.3.0
+xarray
+pyarrow
+pandas
+scikit-learn
+tensordict
+psutil
+tqdm
+rich
+google_crc32c
+huggingface_hub

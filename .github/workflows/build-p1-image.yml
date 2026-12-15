@@ -1,0 +1,55 @@
+name: Build and Push TokaMark P1 Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - requirements-p1.txt
+      - .github/workflows/build-p1-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push linux/amd64 image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/tokamark-p1-image:latest
+            ghcr.io/${{ github.repository_owner }}/tokamark-p1-image:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Pre-built Python 3.12 + requirements-p1 environment for TokaMark grading jobs
+
+      - name: Verify /p1 venv inside pushed image
+        run: |
+          docker run --rm "ghcr.io/${{ github.repository_owner }}/tokamark-p1-image@${{ steps.build.outputs.digest }}" \
+            /p1/bin/python -c "import numpy, torch, zarr, huggingface_hub; print('OK', numpy.__version__, torch.__version__, zarr.__version__)"
+
+      - name: Emit pinned image reference
+        run: |
+          echo "PINNED_IMAGE=ghcr.io/${{ github.repository_owner }}/tokamark-p1-image@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "PINNED_IMAGE=ghcr.io/${{ github.repository_owner }}/tokamark-p1-image@${{ steps.build.outputs.digest }}"
